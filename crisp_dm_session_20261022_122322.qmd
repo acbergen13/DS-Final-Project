@@ -1,0 +1,322 @@
+---
+title: "CRISP-DM Business Understanding Session"
+subtitle: "ER Triage Optimization Initiative | Nextriage"
+author: "Adam Bergen, Zachary Failor, Ryan Webster"
+date: 2026-10-22
+format:
+  pdf:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    documentclass: article
+    geometry:
+      - margin=1in
+    colorlinks: true
+---
+
+# Session Metadata {.unnumbered}
+
+| Field | Details |
+|:--|:--|
+| Source | `crisp_dm_session_20261022_122322.md` |
+| Session Date | 2026-10-22 12:23:22 |
+| Organization | Nextriage |
+| Project | ER Triage Optimization Initiative |
+| Classification | Confidential --- Internal Use Only |
+
+
+## Exchange 1
+
+### Question
+
+Thank you all for being here today! The goal today is for us to make sure we understand your ER operations, what success looks like for you, and what constraints we need to respect, before we build anything. I’ll mostly be asking questions and checking my understanding
+
+### Response
+
+Margaret Chen, Chief Operating Officer at Nextriage.
+
+Thank you, and thank you all for making time. I appreciate you leading with that framing because it tells me you're thinking like operators, not just modelers, and that is exactly the posture I need from this group.
+
+Let me confirm the thread you just laid out before we get into specifics. You heard me right on the goal. We are not trying to build a prediction toy. We are trying to close the gap between a patient walking through those doors and the right clinician, the right bed, and the right time slot, within a twelve-hour window, with two ICU beds, eight high-acuity, and fifteen standard. That is the whole game. If we nail that allocation, our outcomes metrics move, our clinicians stop running on fumes, and our health system clients stop calling us at two in the morning to ask why they're diverting.
+
+On the success criteria, let me add a layer you'll need for your modeling and your metrics work. Success is not a single number. It is a stack. At the top, I want to see that high-severity patients are matched to the right acuity bed within fifteen minutes of arrival, and that our ICU utilization stays above seventy percent without ever breaching the two-bed cap. Below that, I want physician assignment to reflect specialization alignment, so a cardiac complaint is not landing on a resident whose training is in orthopedics. Below that, I want total ER throughput up and average length of stay down. Those are the numbers I report to the board and the numbers our clients see in their contracts.
+
+On constraints, you have the bed counts and the physician capacity rules. I want to add one you'll see in the data but may not be obvious: arrival times are not uniform. We have a bimodal spike around seven and eight in the morning and again in the mid-afternoon. Your scheduling model has to respect that reality or it will look clean on paper and fall apart on a Tuesday morning when fourteen patients hit triage at once.
+
+One more thing before you start your questions. The data you listed, vitals, chief complaints, comorbidities, historical outcomes, that is the minimum viable set. I expect you to push back on what is missing. If you tell me you need something more granular, like medication history or prior ER visits in the last ninety days, I will get it to you. Do not design around gaps.
+
+I am ready. Ask me anything.
+
+## Exchange 2
+
+### Question
+
+Do you mind explaining any challenges you and your team might be facing during this process?
+
+### Response
+
+David Okafor, Tactical Manager.
+
+Happy to walk through this because I think if we get these right early, we save ourselves three or four months of rework later.
+
+The first and probably the hardest one is clinician trust. I have been on ER floors for twelve years, and I can tell you that the first thing an attending does when you show them an algorithm saying, "Patient 47 should go to Bed 12, not Bed 3," is they push back. They want to own the assignment. So my job during rollout is to position this as a decision support layer, not a replacement, and to get the charge nurses and the senior attendings in each specialty to co-design the override workflow before we go live. If I skip that, I get shadow processes, and the data we collect becomes useless.
+
+Second, the twelve-hour window is a coordination nightmare in practice. Shifts hand over at six AM and six PM, and in that overlap, two sets of physicians are both trying to claim or release capacity. If our scheduling model treats that as a clean boundary, it will generate assignments that one side of the handover will ignore. I need the model to produce a rolling buffer around those transition times, and I need the team to coordinate with the nursing leadership so the floor workflow actually supports what the system outputs.
+
+Third, and this is more of a resource allocation problem on my end, we are running this pilot across three sites with different bed configurations and different EHR versions. I do not have a dedicated project coordinator at each site. I have to pull senior nurses out of their shifts to be our on-the-ground liaisons, and that costs them hours they were scheduled for patient care. I am managing that budget now, but I want it flagged so we do not hit a wall in month two when fatigue sets in.
+
+Fourth, data freshness. The vitals and chief complaint fields in the EHR are not always populated at the moment of triage. Sometimes the respiratory rate gets entered forty minutes late. I need the model to be robust to that lag, and I need the data team to tell me what threshold of missingness is acceptable so we are not making allocation decisions on partial records.
+
+Fifth, and I will hand the specifics to Tomás, but we are handling PHI in a real-time engine that will make allocation decisions visible on the floor. That means the security and compliance review has to be baked into the sprint cycle, not tacked on at the end. I will not wait until the pilot to find out we have a HIPAA gap.
+
+Those are the ones I am watching day to day. I am sure Priya and Lena will add their own, and I am glad they will.
+
+## Exchange 3
+
+### Question
+
+I appreciate this information. With this, what would success look like with this project? Any exact KPIs or metrics that we would want to hit?
+
+### Response
+
+Priya Raman, Business and Data Specialist.
+
+This is the question I have been waiting to answer, so thank you for getting to it.
+
+I will frame this in three layers because success for us is not one number, it is a system of interlocking metrics.
+
+Layer one is patient outcome, and this is the metric that keeps Margaret up at night. Primary target: high-severity patients, which I define as those scoring in the top decile of our severity model based on vitals and chief complaint, must be matched to an appropriate acuity bed within fifteen minutes of triage completion. Today, our baseline across the three pilot sites is forty-two minutes. We need to get that under fifteen. Secondary target on this layer: ICU and high-acuity bed occupancy should sit between seventy and ninety-five percent over the twelve-hour window. Below seventy, we are wasting capacity. Above ninety-five, we are at risk of diversion. And the hard floor, non-negotiable, is that we never exceed two ICU beds or eight high-acuity beds. That is a constraint, not a target.
+
+Layer two is throughput and efficiency. Average length of stay in the ER should drop by at least fifteen percent compared to our trailing ninety-day baseline. Total patients processed per twelve-hour cycle should increase by ten to twelve percent without adding a single headcount. Overtime hours paid to nursing and physician staff should fall by twenty percent over a quarter. These are the numbers that show up on the P and L and the ones our health system clients see in their quarterly reports.
+
+Layer three is allocation quality, and this is where the model earns its keep. Physician specialization match rate, meaning the percentage of assignments where the treating clinician's primary specialty aligns with the patient's chief complaint category, should be at least eighty-five percent. Today it is somewhere around sixty-two percent because it is first-come, first-served. Override rate is the one I watch closely. I want to see the percentage of algorithmic assignments that clinicians override and the reasons they give. If that rate is above twenty-five percent in the first month and trending down, the model is learning. If it stays flat, the model is wrong, and I need to know that by week two, not month three.
+
+For measurement cadence, I want daily automated dashboards for the operational metrics, weekly reviews with David and the site liaisons, and a monthly reconciliation against the financial metrics so we can tie operational movement to revenue impact.
+
+One caveat. All of these KPIs assume the data pipeline is feeding us clean, timely vitals and chief complaint fields. If the input is stale, the metric is noise. So I need Lena and Tomás to confirm the data freshness SLAs before I lock these thresholds into the success criteria.
+
+That is my stack. I am happy to get more granular on any single one of these.
+
+## Exchange 4
+
+### Question
+
+This is all super helpful information! What would an acceptable timeline be for your team? Please if possible, give us different milestones along the way to create a proper project plan
+
+### Response
+
+David Okafor, Tactical Manager.
+
+I will give you a timeline because I have been on the receiving end of too many "we will be ready by the end of Q3" promises, and I am not doing that to you. What I am going to give you is a realistic path that accounts for what it actually takes to get this running on a hospital floor.
+
+Phase one is discovery and data readiness, and I am allocating three weeks to it. That is not just you looking at the datasets. That is me securing access to the EHR at each of the three pilot sites, getting the nursing leads to agree on what a "triage completion timestamp" actually means in their workflow, and confirming with Tomás that the data pipeline is cleared for PHI handling before a single record leaves the hospital boundary. I need Lena to have the integration layer stubbed out by the end of week three so we are not waiting on infrastructure in phase two. If that slips, everything slips, so I am flagging it as the critical path.
+
+Phase two is model development and validation, six weeks. I expect your severity scoring model to have a working prototype by week four of this phase, and the allocation optimizer by week six. But here is where I need to be explicit. I am not going to let you validate against a single static dataset. I want you to backtest against at least three different arrival patterns, including the bimodal spikes I mentioned, a weekend with a staffing shortage, and a surge event. David, that is me, but the point is I need the Tactical team running those scenarios with real shift schedules, not idealized rosters. I want a go or no-go review at the end of week nine of the overall project, and that review is in the room with Margaret, Priya, Lena, Tomás, and you.
+
+Phase three is the pilot, four weeks, and it is only at one site. I choose the one with the most complete data and the most engaged nursing leadership. Clinician training happens in the first two days of the pilot, not the day before go-live. I want the override workflow live, the dashboard visible on the charge nurse station, and I want to be on the floor for the first seventy-two hours. I am not in an office for that stretch.
+
+Phase four is scale and harden, another four weeks, rolling to the second and third sites. That is where the EHR version differences and the shift-handover buffers I mentioned earlier become real problems, and I want Lena and Tomás embedded in that window.
+
+Total, twenty weeks from kickoff to all three sites running. I want a written milestone review at the end of each phase, and I want the right to stop the clock if a dependency is not met. I will not push a phase forward on a schedule that is aspirational rather than earned.
+
+Does that land, or do you need me to break any of those phases down further?
+
+## Exchange 5
+
+### Question
+
+That should be no issue. Moving onto data issues, where is the current data located and has your team performed any quality assessments on it? Is there any legal or ethical considerations we should make before continuing with our steps?
+
+### Response
+
+Tomás Vega, Security Specialist.
+
+I am going to take this one because the legal and ethical piece is squarely in my lane, and the data location question is really a data governance question, which is where I sit.
+
+On location. Patient-level data, vitals, chief complaints, comorbidities, and historical outcomes, all of that lives in the EHR at each of our three hospital sites. The primary system is Epic, version 2023 at two of the sites and 2021 at the third, and that version gap is going to matter to Lena when she is building the integration layer. There is no central data lake today that I am aware of that we have a clean, governed extract from. What we have is ad hoc flat-file exports that the IT teams at each hospital produce on request, and those are inconsistent. So the honest answer is that the data is distributed across three hospital environments, two of which are on different Epic versions, and we do not yet have a single normalized source. That is a finding, and I am flagging it now rather than discovering it in week three.
+
+On quality assessment. Priya is the right person to own the analytical quality review, completeness, schema consistency, temporal alignment of vitals to the triage event. I have not seen a formal data quality report from any of the three sites, and I will be blunt, I am not surprised. What I can tell you from the security and governance side is this. We do not have a complete data lineage map. I do not know, at this moment, every downstream system that has received a copy of that patient data over the past twenty-four months. I also do not know whether the flat-file exports that have been produced to date were logged with an audit trail. I need that established before we pull any additional records for this project. I am not saying we stop, I am saying we document before we extract, and I want that in writing in the project charter.
+
+On legal and ethical, and this is where I need the most attention. First, HIPAA. We are dealing with protected health information, full stop. Any model, any intermediate dataset, any logging of override reasons, all of it must be handled under a valid Business Associate Agreement with you. I will not approve a data pipeline that routes PHI through an environment that does not have that in place. If your cloud infrastructure is in a region that does not meet our state residency requirements, and I am looking at a mix of Texas, Pennsylvania, and New York across the three sites, we have a problem before we have a solution. I need Lena to confirm the hosting region before we write a single line of ingestion code.
+
+Second, informed consent and patient awareness. We are using patient data to make allocation decisions that affect where they physically go and who treats them. That is not the same as using data for research. The HIPAA "treatment" exemption covers the allocation itself, but if we are also using the data to train a model that will make predictions about future patients, that is a different use case and I need to confirm with our legal counsel that our current patient notice of privacy practices at each site covers that. I will get that letter to you this week, but I want it on the table before we begin training runs.
+
+Third, and this is the ethical piece I care about most. A severity model that learns from historical allocation patterns will inherit the biases in those patterns. If, historically, certain demographic groups were triaged more slowly or assigned to lower-acuity beds, the model will codify that. I need the Business and Data team to build a fairness audit into the validation phase, disaggregated outcomes by race, age, and insurance type, and I want those results reviewed before the pilot goes live. Not after. I am not going to let us ship a model that optimizes throughput at the expense of equitable access to care, and I will stop the project if we do not have that audit.
+
+Fourth, auditability. Every allocation decision, every override, every input and output of the severity score, must be logged in a tamper-evident audit trail that our compliance officers can inspect. That is not optional. That is how we survive a state AG inquiry when one inevitably comes. Lena, I am putting that in the architecture requirements now.
+
+Those are my conditions. I am not saying no. I am saying I am saying yes, under these terms, and I want them in the project charter before we move to phase two.
+
+## Exchange 6
+
+### Question
+
+What’s the budget and expected cost of the project, such as diversion losses and overtime spend so we can build an ROI case?
+
+### Response
+
+Elaine Vasquez, Chief Financial Officer.
+
+I will take this one because the ROI case is mine to own and I have been holding the numbers in my head for about eight months now, and I am ready to put them on the table.
+
+Let me start with what it costs us to do nothing, because that is the real budget conversation. Across our three health system clients, we are losing roughly two hundred and forty million dollars a year in diversion-related revenue. That is patients being turned away to competitors because we cannot clear a bed in time. Overtime and premium shift coverage runs us an additional ninety-five million annually. Readmission penalties and payer clawbacks tied to suboptimal acuity matching add another thirty million. So the cost of the status quo is around three hundred and sixty-five million dollars a year. That is the number I need this project to move, and I need to move it within eighteen months of full deployment or I am not going to defend this budget to the board again.
+
+On the project budget itself. I am approving four point two million dollars over the twenty-week engagement you just outlined. That covers the external data science team, the integration work Lena is scoping, the infrastructure for the three-site pilot, clinician training, and the compliance and audit infrastructure Tomás just specified. I am not funding a dedicated internal data team for this. I am funding the people you need to build, test, and hand over. If you need more than four point two to get to three sites, I will have a conversation with Margaret before we expand, but I am not going to let this drift into an eight million dollar project with no hard stop.
+
+The ROI case I am building for the board is straightforward. If we hit Priya's targets, a fifteen percent reduction in length of stay and a ten percent throughput increase without added headcount, that is roughly one hundred and ten million in recovered revenue and avoided cost in the first full year post-deployment. Against a four point two million investment, that is a twenty-six to one payback ratio in year one. The diversion revenue recovery alone, even at a conservative thirty percent reduction, covers the project cost four times over.
+
+What I need from this group to make that case airtight. Priya, I need the baseline numbers locked by the end of discovery phase, not estimated, actual trailing twelve-months figures per site. David, I need the overtime and diversion cost data pulled from our finance system, not from what the site directors think it is. Tomás, I need the compliance and audit costs fully loaded into the budget now, I do not want them appearing as a change order in month four. Lena, I need the infrastructure cost for the three-site deployment, including the Epic version gap at the 2021 site, in writing by the end of week two.
+
+That is my budget, that is my case, and I will hold this team to it. Any of you want to push back on a number before I lock it?
+
+## Exchange 7
+
+### Question
+
+No that works for us. Do you mind walking us through what happens today from arrival to seeing a physician.
+
+### Response
+
+David Okafor, Tactical Manager.
+
+Happy to walk you through it because honestly, the biggest gap I see in most of these projects is that the team building the model has never actually stood in triage at a seven-seventy AM peak and watched the queue spill into the hallway. So let me give you the real version, not the org chart version.
+
+Patient walks in or arrives by ambulance. They hit the triage desk, and a nurse takes vitals, asks for a chief complaint, and assigns an acuity score. That is the single most important moment in the entire ER and it is done by one person, on paper or in a touchscreen, with no system telling them what that patient is likely to need next. That nurse is working by pattern recognition and training, and that is fine, but it is not consistent across shifts or across our three sites. That is the first gap.
+
+Once the acuity is set, the patient goes into the waiting area. Here is where it gets ugly. Someone, usually a charge nurse, checks a whiteboard or a basic EHR queue to see which beds are open. They assign a bed based on what is physically available, not on what the patient will likely need in the next six hours. So a patient who is presenting with chest pain and a borderline troponin might get a standard bed next to a bed that will become an ICU overflow in two hours, and now we are running tubes and monitors across a shared space. The bed type assignment is reactive, not predictive.
+
+Next, a provider is assigned. In practice, this is whoever has capacity. An attending might be at two patients already and still gets a third because the queue is backing up. A resident with a cardiology focus might get assigned a fracture case because they are the only one on the floor. There is no matching logic. It is first-come, first-served with a dash of "who has been here the longest."
+
+Then the provider evaluates, orders labs and imaging, and the patient waits for results. During that wait, the bed is occupied but the patient is essentially idle, and we have no visibility into how long the lab will take or whether the provider will be pulled to a code in another unit.
+
+Disposition happens at the end, and if the patient needs to be admitted, we start the bed transfer conversation that often takes forty-five minutes of phone calls.
+
+That is the current state. Every one of those handoffs is a friction point, and none of them are coordinated by a single system. That is what we are asking you to solve.
+
+## Exchange 8
+
+### Question
+
+Who has final authority on assignments, and how is an override recorded?
+
+### Response
+
+David Okafor, Tactical Manager.
+
+This is a question I am glad you asked because it is the one that will make or break the pilot if we get it wrong, and I have seen two prior automation projects die on exactly this ambiguity.
+
+On authority. The final authority on every patient assignment is the treating clinician. That is not negotiable, and I want it stated plainly in the project charter so there is no misunderstanding. The algorithm recommends. The clinician decides. If the model says Bed 7 and the attending says Bed 3, the attending wins, and the system records that the attending won. I am not going to build a system that locks a patient into a bed because a model said so, and I am not going to let a hospital system fire a doctor because they overrode the recommendation forty times in a shift. That is how you get union grievances, that is how you get a state board complaint, and that is how Margaret's entire initiative goes to the board as a liability instead of an asset.
+
+Now, in practice, here is how it works on the floor today. The charge nurse is the de facto coordinator. She is the one calling assignments, talking to providers, and physically walking patients to beds. The attending does not sit at a terminal clicking "accept" on a queue. So when we design the override workflow, it has to go through the charge nurse's terminal, not the physician's. The physician's role is to say, "No, this patient needs the ICU bed, not the high-acuity bed," and the charge nurse records that. That is the workflow I am going to build, and I need Lena to design the interface around that reality.
+
+On how an override is recorded today. Honestly, it mostly is not. Sometimes the charge nurse writes it in a free-text note in the EHR. Sometimes it is a verbal exchange in the hallway that never makes it into any system. Sometimes the patient just ends up in the wrong bed and nobody logs it. That is the gap I am trying to close. In the new system, I want a single, structured override field on the assignment screen. The clinician or charge nurse selects a reason from a dropdown, bed capacity, specialty mismatch, patient preference, clinical judgment, other, and if they select other, they type a short note, no more than two sentences. That note goes into the audit log that Tomás is requiring. I do not want free-text paragraphs because I cannot model on them, but I do want enough context that Priya can see the pattern of why the model is being rejected.
+
+I also want a timestamp on every override, so we can see whether overrides cluster around the shift handover, which I suspect they will, or whether they cluster around specific bed types or specific provider groups. That is going to tell me whether the model is miscalibrated or whether the workflow is not supporting the decision.
+
+One more thing. I want the override rate visible in real time on the charge nurse's dashboard, not buried in a weekly report. If I am watching the floor and I see overrides spike past twenty percent in the last thirty minutes, I want to see that number flash so I can intervene, pull in a senior attending, or adjust the bed allocation manually. The system should be telling me the model is losing confidence in real time, not in a PDF I read on Thursday.
+
+That is the authority structure and the override process. Any questions on the workflow before we move on?
+
+## Exchange 9
+
+### Question
+
+Who needs training, how many people, and how many hours can they spare?
+
+### Response
+
+David Okafor, Tactical Manager.
+
+I will walk you through this because I have already started pulling these hours out of the staffing matrix and I need to know what I am committing to before I tell the nursing directors that their shift coverage is going to dip for a week.
+
+Who needs training, and I will break it by role because the hours are different for each.
+
+The primary users are the charge nurses. They are the ones operating the assignment screen, entering the override reason, and watching the real-time dashboard I described. Across three sites, two shifts, that is roughly fourteen to eighteen charge nurses total. They are my core audience. I want two hours of hands-on training for each of them, done in small groups of four to six so they can touch the terminal, not sit in a lecture. I will do this during shift change so I am not pulling them off the floor mid-shift. That is two sessions per site, so six sessions total, and I will staff each one with me and a super-user from the nursing team.
+
+The triage nurses are the secondary users. They are the ones entering the initial vitals, chief complaint, and acuity score, and the quality of that input drives the entire model. Across three sites and two shifts, that is roughly twenty to twenty-five triage nurses. I want ninety minutes for each of them, focused entirely on the data-entry screen and the fields that the model depends on. If they skip the O2 sat field, the severity score is garbage, so this training is not optional. I will do this in two sessions per site, again at shift change.
+
+The attending physicians are the third group, and they are the hardest to get in a room. I am not scheduling a ninety-minute training for a doctor who has a code at 7:15 and a surgery at 10:00. What I am doing is a fifteen-minute huddle at the top of their shift, four times across the two-week pilot window, where I walk them through the recommendation screen, the override dropdown, and the one rule that matters: you are in charge, the model is a suggestion. That is it. No PowerPoint. A two-page quick-reference card taped to the workstation. Across three sites, two shifts, and both attending and resident pools, that is roughly fifty to sixty clinicians, and I am asking for fifteen minutes of their time, four times. I know that is asking, and I am telling the medical directors now so they are not surprised when I am in their break room at 06:00.
+
+The IT helpdesk staff at each site, maybe six to eight people total, need a full four-hour session. They are the ones who will field the "the screen is not updating" calls at 2 AM, and I do not want me being the one answering those. I need them to understand the integration layer well enough to know when it is a network issue and when to page Lena.
+
+Total headcount across all three sites is roughly one hundred people. Total training hours I am pulling from the staffing budget is approximately one hundred and twenty hours spread across the first ten business days of the pilot. I have already factored that into the coverage plan, and I have the nursing directors' verbal yes. What I need from you is the training environment. I need a staging terminal at each site that mirrors the production screen exactly, not a laptop with a PDF of the UI. I need that by the first day of training, and I need it working, because if the charge nurse clicks the override button and the dropdown does not load, I have lost the room, and I am not getting a second shot at that conversation.
+
+And one more thing. I am building a one-page job aid for the charge nurse station, printed and laminated, with the three most common override reasons and the escalation path if the system goes down. I am not asking you to design it. I am asking you to tell me by the end of phase two what the three most common override scenarios are likely to be based on your backtesting, so I can write the right one. I will handle the rest.
+
+Does that give you enough to plan around, or do you need me to break the per-site headcount down by specialty?
+
+## Exchange 10
+
+### Question
+
+Who are the clinical stakeholders we haven’t heard from yet, and who approves the go/no-go?
+
+### Response
+
+Margaret Chen, Chief Operating Officer.
+
+I will take this one because the stakeholder map above David's level and the go-no-go authority are mine, and I would rather name those people now than discover them in a governance meeting three weeks from now.
+
+Stakeholders we have not heard from yet. First, the Chief Medical Officers at each of our three hospital systems. David has been talking to the attending physicians and the nursing leadership, but the CMOs own the medical staff office, they own the bylaws, and they own the credentialing language that says who is accountable for a bed assignment. If our system generates a recommendation and a physician overrides it, the CMO's office is the one that determines whether that override is a documentation event or a patient safety event. I have a conversation with each of the three CMOs scheduled for next Tuesday, and I am putting the medical staff office in the room.
+
+Second, the Chief Nursing Officers at each site. They sit above the nursing directors David has been working with. They own the labor contract with the nursing union, and I need to be transparent with you, the union has already been notified informally that we are automating a workflow that touches assignment. I am not saying there is a problem, I am saying there is a conversation that has already started without us in the room, and I need it to start with us in the room. I will handle that.
+
+Third, the Quality and Patient Safety Committee at each hospital. These are physician-led committees that report to the board, and if our model produces an allocation that results in a bad outcome, their first question will be whether that decision was audited, whether the override was logged, and whether the severity score was explainable to the family. I need Priya and Tomás in that review, and I need it on the calendar before the pilot starts, not after an incident.
+
+Fourth, the hospital CEOs. Three of them. They are the ones who signed the Nextriage contract, and they are the ones who will be in the board room if a patient dies in a hallway because a bed was "allocated" but not physically available. I am not being dramatic. I am being precise about whose signature is on the indemnification clause.
+
+Fifth, and I will let David handle the details, but the union steward for the ER nursing staff at our Texas site. That site has the most active labor agreement, and any workflow change that touches how nurses are assigned tasks triggers a consultation clause. I do not want that to surface as a grievance in month two.
+
+Now, the go-no-go. That is me. I am the executive sponsor, I am the one who approved the four-point-two-million budget with Elaine, and I am the one who stands in front of the board and the three hospital CEOs if this does not work. David runs the phase gate reviews, Priya brings the KPI data, Tomás brings the compliance sign-off, Lena brings the integration readiness, and I make the call. If the numbers are not there at the end of week nine, I pull the plug, and I will not let anyone talk me out of it. And I want that written into the project charter so that nobody is surprised.
+
+That is the map. That is the authority. Next question.
+
+## Exchange 11
+
+### Question
+
+Does this need real-time scoring and scheduling, or is batch acceptable? What are the latency, hosting, and compute constraints?
+
+### Response
+
+Lena Kowalski, Enterprise Architect.
+
+This is my question to answer, and I am glad you asked it early because it shapes everything I build.
+
+Real-time, not batch. I want to be unambiguous about that. A batch model that runs every fifteen minutes is going to be recommending a bed that was filled four minutes ago, and the charge nurse is going to lose trust in the system in the first hour of the pilot. The severity score has to be computed at the moment the triage nurse hits save on the vitals and chief complaint fields. That is a sub-second inference on a small model, and the patient is already standing in the hallway. The allocation recommendation, the matching of that patient to a bed and a provider within the constraint set, needs to be regenerated every time the queue changes. A patient arrives, a bed is released, a provider finishes a note, a bed status flips from occupied to available in the EHR. Any one of those events should trigger a re-solve. I am targeting a maximum end-to-end latency of thirty seconds from the triggering event to the recommendation appearing on the charge nurse screen. Under ten seconds is what I am designing for. Two minutes is my absolute ceiling before the workflow breaks down.
+
+On the scheduling window. The twelve-hour period is a planning horizon, not a batch window. The optimizer is running continuously within that horizon, re-solving as arrivals and departures happen. Think of it as a rolling optimization, not a daily solve. That is a fundamentally different architecture from a linear programming run that completes in batch at midnight.
+
+On hosting. Tomás has already constrained me. PHI cannot leave the state boundary. Our three sites are in Texas, Pennsylvania, and New York, so the inference and optimization compute has to be hosted in-region or in a state-compliant enclave. I am not shipping patient data to a generic multi-tenant cloud region. I am building a VPC in each state, or using a healthcare-specific tenancy that satisfies all three. Training, if we do any post-deployment retraining, happens on aggregated and de-identified data, and even that has to clear Tomás's pipeline before it touches a GPU.
+
+On compute. This is not a large-model problem. The severity scorer is a gradient-boosted tree or a small neural net, and the allocation optimizer is a constrained matching problem, likely a mixed-integer program or a priority-based greedy with local search depending on what Priya and I agree the problem structure actually is. I am not running a GPU cluster. I am running a small Kubernetes pod, four vCPUs, eight gigabytes of RAM, per site, handling inference and the re-solve loop. That is manageable. What I am not managing is the data movement between the 2021 Epic at the Pennsylvania site and the 2023 Epic at the other two. The API surface is different. I need two integration adapters, and I need them tested against production EHR traffic, not a sandbox, before the pilot.
+
+On the integration layer itself. I am building an event-driven architecture. The EHR publishes a triage-complete event, a bed-status event, a provider-availability event. A message broker, probably a managed Kafka or a lightweight equivalent, fans those out to the scorer and the optimizer. The charge nurse terminal subscribes to the recommendation stream. No polling. No scheduled sync. Push only.
+
+That is the technical shape. I can go deeper on the adapter design or the re-solve algorithm if you want, but I think the architecture is clear.
+
+## Exchange 12
+
+### Question
+
+How do recommendations get into Epic or the bed-management system, and is it read-only or write-back?
+
+### Response
+
+Lena Kowalski, Enterprise Architect.
+
+Good question, and I want to be precise here because this is where I have seen projects quietly become compliance incidents without anyone realizing until a regulator asks for the audit log.
+
+Current state. Epic does not expose a general-purpose write API for bed assignment. The bed management module tracks physical bed status, patient-to-bed linkage, and acuity level, and those fields are written by an authenticated Epic user through the clinical workflow. There is no public REST endpoint that says, "assign patient ID X to bed Y, acuity Z." What Epic does expose is the FHIR R4 API, and through that we can read patient observations, vitals, service requests, and bed status. We can also create or update certain resource types, but the bed assignment field specifically sits in a clinical document that requires a credentialed Epic user session to modify.
+
+So the practical answer for the pilot, and I am going to commit to this, is read-only. My architecture pulls patient data, vitals, chief complaint, bed inventory, and provider schedules out of Epic via the FHIR read endpoints. My engine scores and allocates. The recommendation appears on the charge nurse's terminal, which is a Nextriage-hosted interface, not an Epic form. The charge nurse then walks over to the Epic workstation, or uses the Epic touchscreen at the nurse station, and enters the bed assignment manually. That keystroke is the clinical record. That is what goes into the patient's encounter note. That is what the CMO's office audits. That is what the union sees.
+
+I am not going to build a write-back into the bed assignment field in phase one. Here is why. First, the Epic version at the Pennsylvania site is 2021, and the FHIR write capabilities are materially different from the 2023 build. I would need two write integrations, two sets of security reviews, two sets of Epic vendor support tickets. That doubles my integration surface for a capability I do not need. Second, Tomás has told me that every write to a clinical field triggers a notification to the hospital's IT security team, and in the Pennsylvania site that is a manual approval process that can take forty-eight hours. I will not have a bed assignment pending in a queue at 2 AM while a patient is in the hallway. Third, and this is the one I care about most architecturally, if my system writes the bed assignment and the charge nurse then overrides it in Epic, I have two competing records of truth and I do not know which one is the clinical record. That is a liability I am not putting on this team.
+
+What I am building instead is a thin read-only integration, event-driven, that keeps my recommendation engine in sync with Epic's bed status. The charge nurse sees the recommendation on my screen, makes the decision, and enters it in Epic. My system detects the bed-status change through the FHIR subscription and updates its internal state. The override log, the reason code, the timestamp, all of that lives in my audit store that Tomás specified, and it is linked back to the Epic encounter ID so that if a quality reviewer at the hospital pulls the patient record, they can cross-reference my recommendation and the final assignment.
+
+For phase four, the scale and harden phase, I will revisit write-back. Specifically, I am looking at writing into Epic's task queue, not the bed assignment field. A task that says, "Nursing: transport patient to Bed 12, acuity 3, assigned to Dr. Patel." That is a non-clinical workflow item, it does not modify the encounter document, and it gives the charge nurse a to-do without me touching the medical record. I will take that to the Epic vendor and to Tomás before I commit to it, and I will not build it until I have a written confirmation from both that it is acceptable.
+
+The bed management system specifically, if our Texas site runs a separate bed tracking tool alongside Epic, I need to know what that system is and what its API looks like. David, do we have that documented? If not, I am putting it on the phase one discovery checklist and I need it by the end of week two. I cannot architect an integration to a system I have not seen.
+
+That is the data flow. Read from Epic, compute in my engine, present on my terminal, human enters into Epic, I detect the change. No direct write in the pilot. I am comfortable with that, and I think the safety profile of the project is better for it.
